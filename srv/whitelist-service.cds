@@ -17,4 +17,5 @@ service WhitelistService {
   function backends() returns array of Backend;
   function catalog(destination : String, odataVersion : String) returns array of CatalogEntry;
   action refreshMetadata(ID : String) returns Integer;
+  action clearCache() returns Integer;
 }

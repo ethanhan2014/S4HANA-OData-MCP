@@ -136,24 +136,25 @@ export function parseMetadata(xml: string, version: 'v2' | 'v4'): ServiceModel {
   return { version, entitySets: new Map([...entitySets].sort(([a], [b]) => a.localeCompare(b))) };
 }
 
-type CacheEntry = { expiresAt: number; model: Promise<ServiceModel> };
-const ONE_HOUR = 60 * 60 * 1000;
-
-/** Metadata is user-independent, so one cached model per service serves every caller. */
+/**
+ * Metadata is user-independent, so one cached model per service serves every caller.
+ * Entries live until the service's config changes or an administrator clears the cache.
+ */
 export class MetadataCache {
-  private readonly entries = new Map<string, CacheEntry>();
-  constructor(private readonly ttlMs = ONE_HOUR, private readonly now = Date.now) {}
+  private readonly entries = new Map<string, Promise<ServiceModel>>();
 
   get(key: string, load: () => Promise<ServiceModel>): Promise<ServiceModel> {
     const cached = this.entries.get(key);
-    if (cached && cached.expiresAt > this.now()) return cached.model;
+    if (cached) return cached;
     const model = load();
-    this.entries.set(key, { expiresAt: this.now() + this.ttlMs, model });
-    model.catch(() => { if (this.entries.get(key)?.model === model) this.entries.delete(key); });
+    this.entries.set(key, model);
+    // Failed loads are not cached, so a temporary backend outage is retried on the next call.
+    model.catch(() => { if (this.entries.get(key) === model) this.entries.delete(key); });
     return model;
   }
 
   invalidate(key: string): void { this.entries.delete(key); }
+  clear(): void { this.entries.clear(); }
   size(): number { return this.entries.size; }
 }
 

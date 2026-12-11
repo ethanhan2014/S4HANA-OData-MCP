@@ -1,4 +1,4 @@
-# Generic OData MCP server template
+# S/4HANA OData MCP
 
 A reusable SAP CAP application written in TypeScript. It lets desktop AI apps (Joule Work Desktop, Claude Desktop, and other MCP clients that support OAuth) discover and read any standard or custom OData V2/V4 service exposed by S/4HANA, with the signed-in user's own SAP authorizations.
 
@@ -16,7 +16,13 @@ All tools are read-only (`GET` only; no `$batch`, functions, actions or writes).
 | `read_data` | Reads a collection (`select`, `filter`, `search`, `order_by`, `skip`, `page_size`, `include_count`, one-level `expand`) or a single record by `key`. Follows `next_link` for paging. |
 | `health_check` | Registry storage, registered and skipped entries, SAP systems and limits. It does not call SAP. |
 
-Discovery is served from parsed `$metadata`, cached in memory per service for one hour. A service's metadata is fetched once for all users; data reads always run with the caller's identity.
+Discovery data is cached in memory, with no time-based expiry:
+
+- **Service list** (step 1) is cached until a service is added, edited or removed on the configuration page, or an administrator clicks **Clear cache**.
+- **Metadata** (steps 2–3, also used by `read_data` to check fields and convert dates) is cached per service until that service's entry is edited or removed, **Refresh metadata** is clicked for it, or **Clear cache** is clicked. A failed metadata load is not cached.
+- **Business data** returned by `read_data` is never cached. Every read goes to SAP with the caller's identity.
+
+A service's metadata is fetched once and shared by all users. Caches are per app instance and start empty after a restart.
 
 ### Dates and times (V2)
 
@@ -67,14 +73,15 @@ The URL must be the system root (`https://host:port`, no path). Add `sap-client`
 | `mcp.tags` | Comma-separated |
 | `mcp.maxPageSize` | Optional, lowers `MAX_PAGE_SIZE` |
 
-Entries can also be edited in the BTP cockpit. The registry is re-read at least every 30 seconds and right after every edit on the page. An invalid entry, or one whose system is missing, is skipped and listed in `health_check` instead of disabling the other services. Because state lives in the Destination service, the app survives restage and can run more than one instance. A subaccount allows up to 1,000 destinations.
+Entries can also be edited in the BTP cockpit. Cockpit edits take effect after **Clear cache** on the configuration page or an app restart. Edits made on the page take effect immediately. An invalid entry, or one whose system is missing, is skipped and listed in `health_check` instead of disabling the other services. Because state lives in the Destination service, the app survives restage and can run more than one instance. A subaccount allows up to 1,000 destinations.
 
 ## Configuration page
 
 `/whitelist` (Administrator role) lets you:
 - **Browse catalog:** pick a system and version to list the services activated in Gateway (`/IWFND/CATALOGSERVICE;v=2` for V2, the `iwfnd/config` service groups for V4). The call uses your own identity through principal propagation. **Use** pre-fills the form.
 - **Add / Edit:** set the ID, name, system, version, path, **description for AI agents**, tags and an optional max page size.
-- **Refresh metadata:** drop and reload a service's cached metadata after a backend change.
+- **Refresh metadata:** drop and reload one service's cached metadata after a backend change.
+- **Clear cache:** drop the cached service list and all cached metadata; both reload on next use. Use it after editing destinations in the BTP cockpit.
 - **Remove.**
 
 Write a good description: it's what an agent uses to choose a service.
@@ -108,6 +115,8 @@ Every tool call writes one structured `[audit]` log line: tool, user, status, du
 Use Node.js 22.12+ or 24.
 
 ```sh
+git clone https://github.com/ethanhan2014/S4HANA-OData-MCP.git
+cd S4HANA-OData-MCP
 npm ci
 cp .env.example .env
 npm run dev

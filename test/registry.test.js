@@ -40,15 +40,17 @@ test('one bad entry is skipped and reported instead of disabling the registry', 
   assert.deepEqual((await registry.skipped()).map(entry => entry.name), ['MCP_SVC_broken', 'MCP_SVC_orphan']);
 });
 
-test('reads are cached briefly and refreshed after the cache window', async () => {
-  let now = 0;
+test('the service list is cached until a write or an explicit cache clear', async () => {
   const store = new MemoryStore(new Map([[backend.Name, backend]]));
-  const registry = new ServiceRegistry(store, () => now);
+  const registry = new ServiceRegistry(store);
   await registry.services();
   await store.create(toDestination(definition));
-  assert.equal((await registry.services()).length, 0);
-  now = 30001;
+  assert.equal((await registry.services()).length, 0, 'out-of-band edits are not picked up by themselves');
+  registry.clearCache();
   assert.equal((await registry.services()).length, 1);
+  await store.remove('MCP_SVC_sales-orders');
+  await registry.create({ ...definition, ID: 'other' });
+  assert.deepEqual((await registry.services()).map(service => service.ID), ['other'], 'writes reload the list');
 });
 
 test('Destination service store calls the subaccount destination REST API', async () => {

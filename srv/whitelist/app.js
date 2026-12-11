@@ -178,6 +178,16 @@ form.addEventListener('submit', async event => {
 });
 
 cancelButton.addEventListener('click', stopEdit);
+document.querySelector('#clear-cache').addEventListener('click', async event => {
+  const clear = event.currentTarget;
+  clear.disabled = true;
+  try {
+    const result = await request('/clearCache', { method: 'POST', body: '{}' });
+    await refresh();
+    message(`Cache cleared: service list and metadata for ${result.value} services will reload on next use.`);
+  } catch (error) { message(error.message, true); }
+  finally { clear.disabled = false; }
+});
 document.querySelector('#refresh').addEventListener('click', () => refresh().catch(error => message(error.message, true)));
 
 async function initialize() {

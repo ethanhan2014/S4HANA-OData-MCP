@@ -36,6 +36,6 @@ form.inline { grid-template-columns: 1fr 1fr auto; align-items: end; }
 .filter { margin-top: 18px; }
 .catalog { max-height: 420px; overflow-y: auto; margin-top: 12px; }
 .actions { display: flex; gap: 12px; grid-column: 1 / -1; }
-td .row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 td p { margin: 6px 0 0; font-size: 13px; }
 @media (max-width: 640px) { form.inline { grid-template-columns: 1fr; } }

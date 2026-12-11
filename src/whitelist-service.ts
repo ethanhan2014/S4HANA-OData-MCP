@@ -14,8 +14,8 @@ export default class WhitelistService extends cds.ApplicationService {
     this.on(['READ', 'CREATE', 'UPDATE', 'DELETE'], 'Services', req => this.translateErrors(req, async () => {
       const id = Array.from(req.params ?? [])[0]?.ID ?? req.data.ID;
       if (req.event === 'CREATE') return registry.create(req.data);
-      if (req.event === 'UPDATE') return registry.update(id, req.data);
-      if (req.event === 'DELETE') return registry.remove(id);
+      if (req.event === 'UPDATE') return this.changing(id, () => registry.update(id, req.data));
+      if (req.event === 'DELETE') return this.changing(id, () => registry.remove(id));
       return this.readServices(req, id);
     }));
     this.on('backends', req => this.translateErrors(req, () => registry.backends()));
@@ -30,7 +30,21 @@ export default class WhitelistService extends cds.ApplicationService {
       metadataCache.invalidate(cacheKey(service));
       return (await this.backend(req).model(service)).entitySets.size;
     }));
+    this.on('clearCache', req => this.translateErrors(req, async () => {
+      const cleared = metadataCache.size();
+      metadataCache.clear();
+      registry.clearCache();
+      return cleared;
+    }));
     return super.init();
+  }
+
+  /** A config change drops that service's cached metadata, so the next discovery call reloads it. */
+  private async changing<T>(id: string, change: () => Promise<T>): Promise<T> {
+    const before = await registry.get(id);
+    const result = await change();
+    if (before) metadataCache.invalidate(cacheKey(before));
+    return result;
   }
 
   private backend(req: cds.Request) {

@@ -133,13 +133,25 @@ test('key reads, field validation, page limits and forged links', async () => {
   assert.equal(calls.length, initial, 'invalid requests never reach SAP');
 });
 
-test('per-service page size, edits and removal take effect without a restart', async () => {
+test('config edits, clear cache and removal take effect without a restart', async () => {
+  const loadsBeforeEdit = calls.filter(url => url.endsWith('$metadata')).length;
   const updated = await http("/odata/v4/whitelist-config/Services('orders')", 'admin', { method: 'PATCH', body: JSON.stringify({ maxPageSize: 50 }) });
   assert.equal(updated.status, 200, await updated.text());
+  await call('list_entity_sets', { service_id: 'orders' });
+  assert.equal(calls.filter(url => url.endsWith('$metadata')).length, loadsBeforeEdit + 1, 'a config change drops the service metadata');
   await call('read_data', { service_id: 'orders', entity_set: 'A_SalesOrder' });
   assert.equal(new URL(calls.at(-1), 'http://sap-virtual:8000').searchParams.get('$top'), '50');
   const refreshed = await http('/odata/v4/whitelist-config/refreshMetadata', 'admin', { method: 'POST', body: JSON.stringify({ ID: 'orders' }) });
   assert.equal((await refreshed.json()).value, 2);
+  const metadataLoads = () => calls.filter(url => url.endsWith('$metadata')).length;
+  const loadsBefore = metadataLoads();
+  await call('list_entity_sets', { service_id: 'orders' });
+  assert.equal(metadataLoads(), loadsBefore, 'metadata stays cached');
+  assert.equal((await http('/odata/v4/whitelist-config/clearCache', 'reader', { method: 'POST', body: '{}' })).status, 403);
+  const cleared = await http('/odata/v4/whitelist-config/clearCache', 'admin', { method: 'POST', body: '{}' });
+  assert.equal((await cleared.json()).value, 1);
+  await call('list_entity_sets', { service_id: 'orders' });
+  assert.equal(metadataLoads(), loadsBefore + 1, 'clear cache forces a reload');
   assert.equal((await http("/odata/v4/whitelist-config/Services('orders')", 'admin', { method: 'DELETE' })).status, 204);
   const blocked = await call('read_data', { service_id: 'orders', entity_set: 'A_SalesOrder' });
   assert.match(blocked.content[0].text, /not registered/);

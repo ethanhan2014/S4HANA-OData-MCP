@@ -63,7 +63,6 @@ export class MemoryStore implements DestinationStore {
 
 export const SERVICE_PREFIX = 'MCP_SVC_';
 const PLACEHOLDER_URL = 'http://mcp-registry.invalid';
-const CACHE_MS = 30000;
 
 export type Backend = { name: string; authentication: string; proxyType: string };
 export type SkippedEntry = { name: string; reason: string };
@@ -91,8 +90,9 @@ export function fromDestination(destination: DestinationRecord): unknown {
 }
 
 export class ServiceRegistry {
-  private cached?: { expiresAt: number; snapshot: Promise<Snapshot> };
-  constructor(public store: DestinationStore, private readonly now = Date.now) {}
+  // Kept until a config change through this server or an administrator clears the cache.
+  private cached?: Promise<Snapshot>;
+  constructor(public store: DestinationStore) {}
 
   private async load(): Promise<Snapshot> {
     const destinations = await this.store.list();
@@ -114,12 +114,12 @@ export class ServiceRegistry {
   }
 
   snapshot(): Promise<Snapshot> {
-    if (!this.cached || this.cached.expiresAt <= this.now()) {
+    if (!this.cached) {
       const snapshot = this.load();
-      this.cached = { expiresAt: this.now() + CACHE_MS, snapshot };
-      snapshot.catch(() => { if (this.cached?.snapshot === snapshot) this.cached = undefined; });
+      this.cached = snapshot;
+      snapshot.catch(() => { if (this.cached === snapshot) this.cached = undefined; });
     }
-    return this.cached.snapshot.catch(error => {
+    return this.cached.catch(error => {
       throw error instanceof RegistryError ? error : new RegistryError('Cannot read the service registry from the Destination service', 503);
     });
   }
@@ -139,7 +139,7 @@ export class ServiceRegistry {
   }
 
   private async write(action: () => Promise<void>) {
-    try { await action(); } finally { this.cached = undefined; }
+    try { await action(); } finally { this.clearCache(); }
   }
 
   async create(value: unknown): Promise<AllowedService> {
@@ -162,6 +162,7 @@ export class ServiceRegistry {
     await this.write(() => this.store.remove(`${SERVICE_PREFIX}${id}`));
   }
 
+  clearCache(): void { this.cached = undefined; }
   storeKind() { return this.store.kind; }
   async skipped() { return (await this.snapshot()).skipped; }
 }

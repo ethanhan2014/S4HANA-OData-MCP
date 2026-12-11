@@ -31,18 +31,19 @@ test('function imports are not entity sets, and unsafe or non-OData documents ar
   assert.throws(() => parseMetadata('<!DOCTYPE x [<!ENTITY y SYSTEM "file:///etc/passwd">]><x>&y;</x>', 'v2'), /invalid OData metadata/);
 });
 
-test('metadata cache shares one load, expires after its TTL and forgets failures', async () => {
-  let now = 0, loads = 0;
-  const cache = new MetadataCache(1000, () => now);
+test('metadata cache keeps entries until invalidated or cleared, and forgets failures', async () => {
+  let loads = 0;
+  const cache = new MetadataCache();
   const load = async () => { loads++; return parseMetadata(metadataV2, 'v2'); };
   await Promise.all([cache.get('a', load), cache.get('a', load)]);
-  assert.equal(loads, 1);
-  now = 1001;
   await cache.get('a', load);
-  assert.equal(loads, 2);
+  assert.equal(loads, 1, 'no time-based expiry');
   await assert.rejects(cache.get('b', async () => { throw new Error('down'); }));
   await cache.get('b', load);
-  assert.equal(loads, 3);
+  assert.equal(loads, 2);
   cache.invalidate('a');
-  assert.equal(cache.size(), 1);
+  await cache.get('a', load);
+  assert.equal(loads, 3);
+  cache.clear();
+  assert.equal(cache.size(), 0);
 });
