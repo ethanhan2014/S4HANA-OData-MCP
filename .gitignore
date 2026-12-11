@@ -1,0 +1,11 @@
+node_modules/
+gen/
+srv/lib/
+mta_archives/
+.env
+.env.*
+!.env.example
+default-env.json
+.cdsrc-private.json
+*.sqlite*
+app/router/node_modules/

@@ -1,0 +1,9 @@
+node_modules/
+test/
+src/
+.env
+.env.*
+default-env.json
+.cdsrc-private.json
+*.sqlite*
+.git/

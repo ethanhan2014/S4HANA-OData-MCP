@@ -1,0 +1,60 @@
+{
+  "xsappname": "odata-mcp-template",
+  "tenant-mode": "dedicated",
+  "scopes": [
+    {
+      "name": "$XSAPPNAME.Reader",
+      "description": "Use the read-only OData MCP tools"
+    },
+    {
+      "name": "$XSAPPNAME.Administrator",
+      "description": "Maintain the OData service registry"
+    }
+  ],
+  "role-templates": [
+    {
+      "name": "Reader",
+      "description": "OData MCP reader",
+      "scope-references": [
+        "$XSAPPNAME.Reader"
+      ]
+    },
+    {
+      "name": "Administrator",
+      "description": "OData MCP administrator",
+      "scope-references": [
+        "$XSAPPNAME.Reader",
+        "$XSAPPNAME.Administrator"
+      ]
+    }
+  ],
+  "role-collections": [
+    {
+      "name": "OData MCP Reader",
+      "description": "Read configured OData services",
+      "role-template-references": [
+        "$XSAPPNAME.Reader"
+      ]
+    },
+    {
+      "name": "OData MCP Administrator",
+      "description": "Configure and read OData services",
+      "role-template-references": [
+        "$XSAPPNAME.Administrator"
+      ]
+    }
+  ],
+  "oauth2-configuration": {
+    "token-validity": 3600,
+    "refresh-token-validity": 259200,
+    "grant-types": [
+      "authorization_code",
+      "refresh_token",
+      "urn:ietf:params:oauth:grant-type:jwt-bearer"
+    ],
+    "redirect-uris": [
+      "http://localhost:*/**",
+      "http://127.0.0.1:*/**"
+    ]
+  }
+}

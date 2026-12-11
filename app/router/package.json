@@ -1,0 +1,8 @@
+{
+  "name": "odata-mcp-router",
+  "version": "1.0.0",
+  "private": true,
+  "engines": { "node": "^22.12.0 || ^24.0.0" },
+  "scripts": { "start": "node node_modules/@sap/approuter/approuter.js" },
+  "dependencies": { "@sap/approuter": "^23.5.0" }
+}

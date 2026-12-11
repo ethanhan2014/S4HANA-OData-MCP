@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>OData MCP service registry</title>
+  <link rel="stylesheet" href="/whitelist/styles.css">
+  <script src="/whitelist/app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header><p class="eyebrow">ODATA MCP</p><h1>Service registry</h1><p>Choose the SAP OData services AI agents can discover and read. Entries are stored in the BTP Destination service, so changes apply without a redeploy.</p></header>
+    <section aria-labelledby="catalog-title">
+      <h2 id="catalog-title">Browse activated services</h2>
+      <form id="catalog-form" class="inline">
+        <label>SAP system<select name="destination" class="systems" required></select></label>
+        <label>OData version<select name="odataVersion"><option value="v2">V2</option><option value="v4">V4</option></select></label>
+        <button type="submit" class="secondary">Browse catalog</button>
+      </form>
+      <label class="wide filter" hidden id="catalog-filter-label">Filter<input id="catalog-filter" placeholder="Type to filter by title or technical name"></label>
+      <div class="table-scroll catalog"><table hidden id="catalog-table"><thead><tr><th scope="col">Service</th><th scope="col">Path</th><th scope="col">Action</th></tr></thead><tbody id="catalog"></tbody></table></div>
+    </section>
+    <section aria-labelledby="form-title">
+      <h2 id="form-title">Add a service</h2>
+      <form id="service-form">
+        <label>Service ID<input name="ID" required maxlength="80" pattern="[A-Za-z][A-Za-z0-9_-]*" placeholder="sales-orders"></label>
+        <label>Display name<input name="name" required maxlength="160" placeholder="Sales orders"></label>
+        <label>SAP system<select name="destination" class="systems" required></select></label>
+        <label>OData version<select name="odataVersion"><option value="v2">V2</option><option value="v4">V4</option></select></label>
+        <label class="wide">Service path<input name="servicePath" required maxlength="1024" placeholder="/sap/opu/odata/sap/API_SALES_ORDER_SRV"></label>
+        <label class="wide">Description for AI agents<textarea name="description" maxlength="1000" rows="3" placeholder="Sales order header and items. Use for order status, quantities and delivery dates."></textarea></label>
+        <label>Tags (comma-separated)<input name="tags" maxlength="400" placeholder="sales, orders"></label>
+        <label>Max page size (optional)<input name="maxPageSize" type="number" min="1" placeholder="Server default"></label>
+        <div class="actions"><button type="submit" id="save">Add service</button><button type="button" id="cancel" class="secondary" hidden>Cancel edit</button></div>
+      </form>
+    </section>
+    <p id="status" role="status" aria-live="polite"></p>
+    <section aria-labelledby="services-title">
+      <div class="section-header"><h2 id="services-title">Registered services</h2><button id="refresh" class="secondary" type="button">Refresh</button></div>
+      <div class="table-scroll"><table><thead><tr><th scope="col">Service</th><th scope="col">SAP system</th><th scope="col">Path</th><th scope="col">Version</th><th scope="col">Actions</th></tr></thead><tbody id="services"></tbody></table></div>
+      <p id="empty" hidden>No services added yet.</p>
+    </section>
+  </main>
+</body>
+</html>

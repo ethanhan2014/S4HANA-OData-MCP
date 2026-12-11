@@ -1,0 +1,56 @@
+{
+  "name": "odata-mcp-template",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Generic SAP CAP TypeScript OData MCP server template",
+  "engines": { "node": "^22.12.0 || ^24.0.0" },
+  "scripts": {
+    "start": "cds-serve",
+    "dev": "tsc && cds watch",
+    "build": "tsc && cds build --production",
+    "test": "tsc && node --test test/*.test.js",
+    "build:mta": "mbt build"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@sap-cloud-sdk/connectivity": "^4.10.0",
+    "@sap-cloud-sdk/http-client": "^4.10.0",
+    "@sap/cds": "^10.2.2",
+    "@sap/xssec": "^4.0.0",
+    "express": "^4.22.0",
+    "fast-xml-parser": "^5.0.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cap-js/cds-types": "^0.20.0",
+    "@sap/cds-dk": "^10.2.1",
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.0"
+  },
+  "cds": {
+    "requires": {
+      "auth": {
+        "kind": "xsuaa",
+        "[hybrid]": { "kind": "xsuaa" },
+        "[development]": {
+          "kind": "mocked",
+          "users": {
+            "admin": { "password": "admin", "roles": ["Reader", "Administrator"] },
+            "reader": { "password": "reader", "roles": ["Reader"] },
+            "outsider": { "password": "outsider", "roles": [] },
+            "robot": { "password": "robot", "roles": ["Reader", "system-user"] }
+          }
+        }
+      },
+      "db": false
+    },
+    "server": { "index": false },
+    "build": {
+      "tasks": [
+        { "for": "nodejs" }
+      ]
+    }
+  }
+}

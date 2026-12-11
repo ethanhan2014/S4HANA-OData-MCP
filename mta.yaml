@@ -1,0 +1,78 @@
+_schema-version: '3.3'
+ID: odata-mcp-template
+version: 2.0.0
+build-parameters:
+  before-all:
+    - builder: custom
+      commands:
+        - npm ci
+        - npm run build
+modules:
+  - name: odata-mcp-srv
+    type: nodejs
+    path: gen/srv
+    parameters:
+      memory: 512M
+      disk-quota: 1G
+      instances: 1
+      buildpack: nodejs_buildpack
+      health-check-type: http
+      health-check-http-endpoint: /health
+    provides:
+      - name: srv-api
+        properties:
+          srv-url: ${default-url}
+    properties:
+      NODE_ENV: production
+      PUBLIC_URL: ${default-url}
+      SAP_IDP: sap.default
+      MAX_PAGE_SIZE: 1000
+      MAX_RESPONSE_BYTES: 20971520
+      # OAUTH_REDIRECT_ALLOWLIST: https://client.example.com/callback
+    requires:
+      - name: odata-mcp-auth
+      - name: odata-mcp-destination
+      - name: odata-mcp-connectivity
+  - name: odata-mcp-router
+    type: approuter.nodejs
+    path: app/router
+    parameters:
+      memory: 256M
+      buildpack: nodejs_buildpack
+    requires:
+      - name: odata-mcp-auth
+      - name: srv-api
+        group: destinations
+        properties:
+          name: odata-mcp-api
+          url: ~{srv-url}
+          forwardAuthToken: true
+resources:
+  - name: odata-mcp-auth
+    type: org.cloudfoundry.managed-service
+    parameters:
+      service: xsuaa
+      service-plan: application
+      path: ./xs-security.json
+      config:
+        oauth2-configuration:
+          token-validity: 3600
+          refresh-token-validity: 259200
+          grant-types:
+            - authorization_code
+            - refresh_token
+            - urn:ietf:params:oauth:grant-type:jwt-bearer
+          redirect-uris:
+            - http://localhost:*/**
+            - http://127.0.0.1:*/**
+            - https://${org}-${space}-odata-mcp-router.${default-domain}/login/callback
+  - name: odata-mcp-destination
+    type: org.cloudfoundry.managed-service
+    parameters:
+      service: destination
+      service-plan: lite
+  - name: odata-mcp-connectivity
+    type: org.cloudfoundry.managed-service
+    parameters:
+      service: connectivity
+      service-plan: lite

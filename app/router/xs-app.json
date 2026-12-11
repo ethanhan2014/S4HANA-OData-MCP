@@ -1,0 +1,23 @@
+{
+  "welcomeFile": "/whitelist/",
+  "authenticationMethod": "route",
+  "routes": [
+    {
+      "source": "^/odata/v4/whitelist-config(.*)$",
+      "target": "/odata/v4/whitelist-config$1",
+      "destination": "odata-mcp-api",
+      "authenticationType": "xsuaa",
+      "identityProvider": "sap.default",
+      "scope": "$XSAPPNAME.Administrator",
+      "csrfProtection": true
+    },
+    {
+      "source": "^/whitelist(/.*)?$",
+      "target": "/whitelist$1",
+      "destination": "odata-mcp-api",
+      "authenticationType": "xsuaa",
+      "identityProvider": "sap.default",
+      "scope": "$XSAPPNAME.Administrator"
+    }
+  ]
+}
